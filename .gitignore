@@ -48,3 +48,6 @@ app.*.map.json
 /android/key.properties
 *.jks
 *.keystore
+
+# Downloaded WebP tooling used by tool/convert_to_webp.ps1
+/tool/libwebp/

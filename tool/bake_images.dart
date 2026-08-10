@@ -44,51 +44,54 @@ void main(List<String> args) {
   // with each other and `baseline` puts the feet on the same ground line.
   // The raw art faces left; the game crosses the road to the right, so every
   // pose is mirrored.
-  _sprite(rawDir, 'rooster_idle_raw.png', '${images.path}/rooster_idle.png',
+  _sprite(rawDir, 'rooster_idle_raw.png', '${images.path}/rooster_idle.webp',
       canvas: 512, heightFactor: 0.95, baseline: 0.99, flipX: true);
-  _sprite(rawDir, 'rooster_jump_raw.png', '${images.path}/rooster_jump.png',
+  _sprite(rawDir, 'rooster_jump_raw.png', '${images.path}/rooster_jump.webp',
       canvas: 512, heightFactor: 0.95, baseline: 0.97, flipX: true);
-  _sprite(rawDir, 'rooster_dead_raw.png', '${images.path}/rooster_dead.png',
+  _sprite(rawDir, 'rooster_dead_raw.png', '${images.path}/rooster_dead.webp',
       canvas: 512, heightFactor: 0.58, baseline: 0.97, flipX: true);
 
   // Feather burst is a ring, so it keeps its own framing.
-  _sprite(rawDir, 'feathers_raw.png', '${images.path}/feathers.png',
+  _sprite(rawDir, 'feathers_raw.png', '${images.path}/feathers.webp',
       canvas: 512, heightFactor: 1.0, baseline: 1.0);
 
   // --- Vehicles ----------------------------------------------------------
   // The game draws cars in a box that is 1.6x taller than it is wide, so pad
   // each cropped car to exactly that aspect to avoid letterboxing.
   for (final name in ['taxi', 'police', 'fire', 'van']) {
-    _sprite(rawDir, 'car_${name}_raw.png', '${images.path}/car_$name.png',
+    _sprite(rawDir, 'car_${name}_raw.png', '${images.path}/car_$name.webp',
         width: 256, aspect: 1 / 1.6);
   }
 
   // --- Props -------------------------------------------------------------
   // Barrier box is 0.52x as tall as it is wide.
-  _sprite(rawDir, 'barrier_raw.png', '${images.path}/barrier.png',
+  _sprite(rawDir, 'barrier_raw.png', '${images.path}/barrier.webp',
       width: 512, aspect: 1 / 0.52);
-  _sprite(rawDir, 'hatch_gray_raw.png', '${images.path}/hatch_gray.png',
+  _sprite(rawDir, 'hatch_gray_raw.png', '${images.path}/hatch_gray.webp',
       width: 384, aspect: 1);
-  _sprite(rawDir, 'hatch_gold_raw.png', '${images.path}/hatch_gold.png',
+  _sprite(rawDir, 'hatch_gold_raw.png', '${images.path}/hatch_gold.webp',
       width: 384, aspect: 1);
   // The HUD currency icon is the same rooster coin, just small.
-  _sprite(rawDir, 'hatch_gold_raw.png', '${images.path}/coin.png',
+  _sprite(rawDir, 'hatch_gold_raw.png', '${images.path}/coin.webp',
       width: 128, aspect: 1);
   // Logo keeps its natural proportions.
-  _sprite(rawDir, 'game_name_raw.png', '${images.path}/game_name.png',
+  _sprite(rawDir, 'game_name_raw.png', '${images.path}/game_name.webp',
       width: 1024);
 
   // --- Opaque artwork (no keying needed) ---------------------------------
-  _opaque(rawDir, 'bg_start.png', '${images.path}/bg_start.png', width: 512);
-  _opaque(rawDir, 'bg_end.png', '${images.path}/bg_end.png', width: 512);
-  _opaque(rawDir, 'bg_full.png', '${images.path}/bg_full.png', width: 1280);
+  // Opaque backgrounds bake as PNG first; run tool/convert_to_webp.ps1
+  // afterwards for lossy WebP that ships in the app.
+  _opaque(rawDir, 'bg_start.png', '${images.path}/bg_start.webp', width: 512);
+  _opaque(rawDir, 'bg_end.png', '${images.path}/bg_end.webp', width: 512);
+  _opaque(rawDir, 'bg_full.png', '${images.path}/bg_full.webp', width: 1280);
   // The landscape loading art is drawn with surplus sky above the rooster;
   // trimming it to roughly a phone's landscape aspect means BoxFit.cover has
   // almost nothing left to crop, so the comb never gets cut off.
   _opaque(rawDir, 'loading_horizontal.png',
-      '${loading.path}/loading_horizontal.png',
+      '${loading.path}/loading_horizontal.webp',
       width: 1280, aspect: 1280 / 590);
-  _opaque(rawDir, 'loading_vertical.png', '${loading.path}/loading_vertical.png',
+  _opaque(rawDir, 'loading_vertical.png',
+      '${loading.path}/loading_vertical.webp',
       width: 828);
   // The launcher icon is composed separately, see tool/bake_icon.dart.
   _opaque(rawDir, 'icon_bg_raw.png', '${icon.path}/icon_bg_raw.png',
@@ -142,7 +145,7 @@ void _sprite(
         : img.copyResize(padded, width: w, interpolation: img.Interpolation.cubic);
   }
 
-  File(target).writeAsBytesSync(img.encodePng(out, level: 9));
+  File(target).writeAsBytesSync(_encode(out, target));
   stdout.writeln('$target  ${out.width}x${out.height}');
 }
 
@@ -164,8 +167,15 @@ void _opaque(Directory rawDir, String source, String target,
   final out = src.width == width
       ? src
       : img.copyResize(src, width: width, interpolation: img.Interpolation.cubic);
-  File(target).writeAsBytesSync(img.encodePng(out, level: 9));
+  File(target).writeAsBytesSync(_encode(out, target));
   stdout.writeln('$target  ${out.width}x${out.height}');
+}
+
+/// Lossless WebP for game assets; PNG only for the icon backdrop (launcher
+/// tooling still wants PNG).
+List<int> _encode(img.Image image, String target) {
+  if (target.endsWith('.webp')) return img.encodeWebP(image);
+  return img.encodePng(image, level: 9);
 }
 
 img.Image? _read(Directory rawDir, String name) {

@@ -37,7 +37,14 @@ assets/
 
 ## Assets
 
-All art and audio is original to this project.
+All art and audio is original to this project. Game artwork under
+`assets/images/` and `assets/loading/` ships as WebP (lossy for opaque
+backdrops, lossless for sprites with alpha). Launcher/icon PNG stays PNG
+because Android and iOS icon tooling require it. Re-convert after baking with:
+
+```bash
+powershell -File tool/convert_to_webp.ps1
+```
 
 - **Sprites** are baked from the raw art by `tool/bake_images.dart`: it
   chroma-keys the magenta backdrop away, suppresses colour spill, crops to

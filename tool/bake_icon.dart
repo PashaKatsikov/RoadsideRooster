@@ -35,7 +35,7 @@ const double _flatCenterY = 0.52;
 
 void main() {
   final bgFile = File('assets/icon/icon_bg_raw.png');
-  final poseFile = File('assets/images/rooster_jump.png');
+  final poseFile = File('assets/images/rooster_jump.webp');
   for (final f in [bgFile, poseFile]) {
     if (!f.existsSync()) {
       stderr.writeln('missing source: ${f.path}');
