@@ -1,0 +1,20 @@
+flutter_native_splash:
+  # Branded splash: app icon centered on a dark background, shown while the
+  # engine boots so there is no empty "is it lagging?" gap before the Flutter
+  # loading screen (which uses the same dark backdrop) takes over.
+  #
+  # splash.png is a 512px copy of the launcher icon — the full 1024px source
+  # would ship ~5 MB of density variants for an image that is never displayed
+  # larger than a third of the screen.
+  color: "#1A1614"
+  image: assets/icon/splash.png
+
+  android_12:
+    color: "#1A1614"
+    image: assets/icon/splash.png
+    icon_background_color: "#1A1614"
+
+  android: true
+  ios: true
+  web: false
+  fullscreen: true
