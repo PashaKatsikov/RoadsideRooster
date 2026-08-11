@@ -1,5 +1,5 @@
 name: roadside_rooster
-description: "Roadside Rooster - social casino style crash game."
+description: "Roadside Rooster is a fast-paced arcade road-crossing dash: hop a plucky rooster across busy lanes, dodge traffic, grab coins and chase a new high score."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -13,13 +13,27 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
-  shared_preferences: ^2.3.2
+  shared_preferences: ^2.5.5
   google_fonts: ^6.2.1
   crypto: ^3.0.6
   # SoLoud mixes music and effects in its own software mixer, so effects never
   # steal audio focus from the music track.
   flutter_soloud: ^4.1.0
+
+  # ── Relay flow stack (gray part) ──
+  # Floors per .cursor/rules/gray_part_pitfalls.md §19 — do NOT downgrade.
   webview_flutter: ^4.14.0
+  webview_flutter_android: ^4.13.0
+  connectivity_plus: ^7.1.1
+  appsflyer_sdk: ^6.18.0
+  firebase_core: ^4.11.0
+  firebase_messaging: ^16.4.0
+  firebase_app_check: ^0.4.5
+  flutter_local_notifications: ^22.0.1
+  flutter_secure_storage: ^10.3.1
+  device_info_plus: 11.4.0
+  http: ^1.6.0
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:

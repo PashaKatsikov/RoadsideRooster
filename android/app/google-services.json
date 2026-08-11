@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "297507771880",
+    "project_id": "roadsiderooster-72754",
+    "storage_bucket": "roadsiderooster-72754.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:297507771880:android:996c2dcb40d812be5ec05d",
+        "android_client_info": {
+          "package_name": "com.roadsiderooster.roadsideroostergame"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC3nLC_HrDRuPRWdXPUxl8WbSDpr3-kICg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

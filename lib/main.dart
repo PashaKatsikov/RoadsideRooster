@@ -1,36 +1,106 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import 'core/theme.dart';
+import 'boot/boot_screen.dart';
 import 'core/audio_service.dart';
 import 'core/haptics_service.dart';
+import 'core/theme.dart';
 import 'data/storage_repository.dart';
+import 'relay/relay_coordinator.dart';
+import 'relay/wire/alert_channel.dart';
+import 'relay/wire/attribution_pulse.dart';
+import 'relay/wire/beacon_keystore.dart';
+import 'relay/wire/device_signature.dart';
+import 'relay/wire/pulse_probe.dart';
+import 'relay/wire/verdict_call.dart';
 import 'state/game_controller.dart';
-import 'screens/loading_screen.dart';
+
+// ============================================================
+// main.dart — relay bootstrap wiring
+// ============================================================
+// The relay flow owns startup. The boot screen shows the loading
+// art while the coordinator resolves the routing decision; the
+// white game (GameController + its screens) is only constructed on
+// the GameLanding branch — the provider below is lazy, so the gray
+// path never touches game state or starts the music track.
+// ============================================================
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Keep more decoded images resident so the game scene doesn't pop in.
   PaintingBinding.instance.imageCache.maximumSize = 600;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 256 << 20;
-  // The loading screen supports both orientations; the game locks to landscape.
-  await SystemChrome.setPreferredOrientations([
+
+  try {
+    await Firebase.initializeApp();
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: kDebugMode
+          ? const AndroidDebugProvider()
+          : const AndroidPlayIntegrityProvider(),
+    );
+  } catch (_) {}
+
+  // The loading + gray flow support both orientations; the game path
+  // re-locks to landscape (see BootScreen._buildGameLanding).
+  await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
     DeviceOrientation.portraitUp,
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+  ));
 
-  final repo = await StorageRepository.create();
-  await AudioService.instance.init();
-  runApp(RoadsideRoosterApp(repo: repo));
+  // Must run before the HTTP client / WebView is built.
+  await DeviceSignature.prime();
+
+  // Audio is NOT initialised here — the SoLoud engine and the music
+  // track only spin up on the white-game branch (BootScreen._buildGameLanding).
+  final StorageRepository repo = await StorageRepository.create();
+
+  final BeaconKeystore keystore = BeaconKeystore();
+  await keystore.prime();
+
+  final PulseProbe probe = PulseProbe();
+  final AttributionPulse pulse = AttributionPulse();
+  final VerdictCall verdict = VerdictCall(keystore);
+  final AlertChannel alerts = AlertChannel(keystore);
+
+  final RelayCoordinator coordinator = RelayCoordinator(
+    keystore: keystore,
+    probe: probe,
+    pulse: pulse,
+    verdict: verdict,
+    alerts: alerts,
+  );
+
+  runApp(RoadsideRoosterApp(
+    repo: repo,
+    coordinator: coordinator,
+    keystore: keystore,
+    alerts: alerts,
+  ));
 }
 
 class RoadsideRoosterApp extends StatefulWidget {
-  const RoadsideRoosterApp({super.key, required this.repo});
+  const RoadsideRoosterApp({
+    super.key,
+    required this.repo,
+    required this.coordinator,
+    required this.keystore,
+    required this.alerts,
+  });
 
   final StorageRepository repo;
+  final RelayCoordinator coordinator;
+  final BeaconKeystore keystore;
+  final AlertChannel alerts;
 
   @override
   State<RoadsideRoosterApp> createState() => _RoadsideRoosterAppState();
@@ -67,9 +137,11 @@ class _RoadsideRoosterAppState extends State<RoadsideRoosterApp>
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
+    // Lazy: the GameController (and its music) is only created when the
+    // GameLanding path first reads it. The gray flow never touches it.
+    return ChangeNotifierProvider<GameController>(
       create: (_) {
-        final game = GameController(widget.repo);
+        final GameController game = GameController(widget.repo);
         AudioService.instance.bindSettings(
           soundEnabled: () => game.soundEnabled,
           musicEnabled: () => game.musicEnabled,
@@ -84,7 +156,11 @@ class _RoadsideRoosterAppState extends State<RoadsideRoosterApp>
         title: 'Roadside Rooster',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
-        home: const LoadingScreen(),
+        home: BootScreen(
+          coordinator: widget.coordinator,
+          keystore: widget.keystore,
+          alerts: widget.alerts,
+        ),
       ),
     );
   }
@@ -92,7 +168,7 @@ class _RoadsideRoosterAppState extends State<RoadsideRoosterApp>
 
 /// Locks orientation to landscape (used when entering the game flow).
 Future<void> lockLandscape() async {
-  await SystemChrome.setPreferredOrientations([
+  await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);

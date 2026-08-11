@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-08-11T15:13:45.152133",
+  "displayName": "Roadside Rooster",
+  "applicationId": "com.roadsiderooster.roadsideroostergame",
+  "packageSlug": "roadside_rooster",
+  "configEndpointUrl": "https://roadsideroosster.com/config.php",
+  "privacyUrl": "https://roadsideroosster.com/privacy-policy.html",
+  "codecFamily": "fnv_lcg",
+  "codecStreamLen": 29,
+  "chromeVersion": "149.0.7742.118",
+  "keyPrefix": "rk9_",
+  "channelId": "rrooster_notify",
+  "timings": {
+    "permissionSnoozeSeconds": 342000,
+    "organicRescueDelay": 8,
+    "verdictTimeoutSeconds": 19,
+    "firstInstallAwaitSeconds": 31,
+    "returningInstallAwaitSeconds": 7,
+    "deepLinkAwaitSeconds": 5,
+    "reachProbeTimeoutSeconds": 7,
+    "reachDropDebounceMs": 760,
+    "redirectLoopRetries": 3,
+    "cachedUrlLifetimeSeconds": 561600
+  }
+}

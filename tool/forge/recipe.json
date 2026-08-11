@@ -1,0 +1,74 @@
+{
+  "identity": {
+    "displayName": "Roadside Rooster",
+    "packageSlug": "roadside_rooster",
+    "applicationId": "com.roadsiderooster.roadsideroostergame",
+    "description": "Roadside Rooster is a fast-paced arcade road-crossing dash: hop a plucky rooster across busy lanes, dodge traffic, grab coins and chase a new high score."
+  },
+
+  "endpoints": {
+    "configEndpointUrl": "https://roadsideroosster.com/config.php",
+    "gcdBaseUrl": "https://gcdsdk.appsflyer.com/install_data/v4.0/",
+    "privacyUrl": "https://roadsideroosster.com/privacy-policy.html",
+    "supportUrl": "https://roadsideroosster.com/support.html",
+    "homeUrl": "https://roadsideroosster.com"
+  },
+
+  "credentials": {
+    "attributionDevKey": "6wig2Ufdad4m56Pf365tEU",
+    "messagingProjectId": "297507771880",
+    "storeNumericId": ""
+  },
+
+  "userAgent": {
+    "chromeVersion": "149.0.7742.118",
+    "webkitVersion": "537.36"
+  },
+
+  "codec": {
+    "family": "fnv_lcg",
+    "salt": [163, 44, 219, 91, 7, 188, 133, 62, 240, 15, 201, 78, 34, 176, 119, 250, 53, 98, 141, 27],
+    "streamLen": 29
+  },
+
+  "timings": {
+    "permissionSnoozeSeconds": 342000,
+    "organicRescueDelay": 8,
+    "verdictTimeoutSeconds": 19,
+    "firstInstallAwaitSeconds": 31,
+    "returningInstallAwaitSeconds": 7,
+    "deepLinkAwaitSeconds": 5,
+    "reachProbeTimeoutSeconds": 7,
+    "reachDropDebounceMs": 760,
+    "redirectLoopRetries": 3,
+    "cachedUrlLifetimeSeconds": 561600
+  },
+
+  "storage": {
+    "keyPrefix": "rk9_"
+  },
+
+  "notifications": {
+    "channelId": "rrooster_notify",
+    "channelName": "Game Updates"
+  },
+
+  "webView": {
+    "uploadChannelName": "rooster/upload",
+    "jsSentinel": "rk9",
+    "enhancers": ["safeArea", "keyboard", "autoplay"]
+  },
+
+  "portfolioRegistryPath": "../portfolio.json",
+
+  "targets": {
+    "veiledBytes": true,
+    "codec": true,
+    "relayConfig": true,
+    "legalUrls": true,
+    "keystorePrefix": true,
+    "androidManifest": true,
+    "mainActivity": true,
+    "pubspec": true
+  }
+}
