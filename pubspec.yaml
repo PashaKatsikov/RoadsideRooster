@@ -55,7 +55,10 @@ flutter_launcher_icons:
   # adaptive mask blends seamlessly on any launcher shape.
   adaptive_icon_background: "#0e0828"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
-  adaptive_icon_foreground_inset: 0
+  # 15% inset keeps the subject within the adaptive-icon safe zone (center
+  # 72 dp of the 108 dp full-bleed canvas). The background colour fills the
+  # margin so the rounded/circle mask blends with the icon edges.
+  adaptive_icon_foreground_inset: 15
   min_sdk_android: 21
   remove_alpha_ios: true
   background_color_ios: "#232323"
