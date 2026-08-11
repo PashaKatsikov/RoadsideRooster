@@ -14,7 +14,8 @@ Future<void> main() async {
   // Keep more decoded images resident so the game scene doesn't pop in.
   PaintingBinding.instance.imageCache.maximumSize = 600;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 256 << 20;
-  // The loading screen supports both orientations; the game locks to landscape.
+  // Every screen lays itself out for both orientations, so the player keeps
+  // whichever way they are holding the phone.
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.landscapeLeft,
@@ -88,12 +89,4 @@ class _RoadsideRoosterAppState extends State<RoadsideRoosterApp>
       ),
     );
   }
-}
-
-/// Locks orientation to landscape (used when entering the game flow).
-Future<void> lockLandscape() async {
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
 }

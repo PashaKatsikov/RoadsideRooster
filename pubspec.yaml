@@ -2,7 +2,7 @@ name: roadside_rooster
 description: "Roadside Rooster - social casino style crash game."
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: ^3.11.4
@@ -40,9 +40,13 @@ flutter_launcher_icons:
   # tool/bake_icon.dart and let the system mask them full-bleed instead.
   adaptive_icon_background: "assets/icon/app_icon_background.png"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  # The tool insets the foreground by 16% by default, which would shrink the
+  # rooster twice over — tool/bake_icon.dart already sizes it for the mask's
+  # safe zone, so hand the layer over untouched.
+  adaptive_icon_foreground_inset: 0
   min_sdk_android: 21
   remove_alpha_ios: true
-  background_color_ios: "#1A1614"
+  background_color_ios: "#232323"
 
 flutter:
   uses-material-design: true

@@ -27,7 +27,12 @@ class AudioService {
     AppSounds.carPass02: 0.16,
   };
 
-  final SoLoud _soloud = SoLoud.instance;
+  /// Resolved on demand rather than in a field, because reaching for
+  /// [SoLoud.instance] opens the plugin's native library — which does not exist
+  /// on a host that cannot play audio, such as a widget test. Every call below
+  /// already treats a failing engine as "stay quiet", so the throw stays local.
+  SoLoud get _soloud => SoLoud.instance;
+
   AudioSource? _musicSource;
   SoundHandle? _musicHandle;
   final Map<String, AudioSource> _sfxSources = {};

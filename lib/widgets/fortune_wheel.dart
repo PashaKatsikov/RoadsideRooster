@@ -110,7 +110,7 @@ class _FortuneWheelDialogState extends State<_FortuneWheelDialog>
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF2E251F), Color(0xFF17120F)],
+              colors: [Color(0xFF303030), Color(0xFF181818)],
             ),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(

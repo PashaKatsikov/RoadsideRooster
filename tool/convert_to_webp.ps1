@@ -15,14 +15,21 @@ $dirs = @(
   (Join-Path $root "assets\loading")
 )
 
-# Opaque photographic/backdrop art compresses well with lossy WebP.
-$lossy = @{
-  "bg_start.png" = 84
-  "bg_end.png" = 84
-  "bg_full.png" = 82
-  "loading_horizontal.png" = 84
-  "loading_vertical.png" = 84
-}
+# Opaque backdrops tolerate more compression than the sprites drawn on top of
+# them, and they are the largest files, so they get the lower quality.
+$backdrops = @(
+  "bg_start.png",
+  "bg_end.png",
+  "bg_full.png",
+  "loading_horizontal.png",
+  "loading_vertical.png"
+)
+
+# Sprites keep their alpha channel lossless (a lossy alpha frays the thick dark
+# outlines) while the colour goes lossy. That is ~5x smaller than lossless WebP
+# with no visible difference at the sizes the game draws.
+$spriteQuality = 92
+$backdropQuality = 84
 
 $totalBefore = 0L
 $totalAfter = 0L
@@ -33,19 +40,19 @@ foreach ($dir in $dirs) {
     $dst = [IO.Path]::ChangeExtension($src, ".webp")
     $totalBefore += $_.Length
 
-    if ($lossy.ContainsKey($_.Name)) {
-      $q = $lossy[$_.Name]
-      & $cwebp -quiet -q $q -m 6 -mt $src -o $dst
-      if ($LASTEXITCODE -ne 0) { throw "cwebp failed on $($_.Name)" }
-      Write-Output ("lossy q{0}  {1} -> {2}  {3}KB -> {4}KB" -f $q, $_.Name, (Split-Path $dst -Leaf), [math]::Round($_.Length/1KB), [math]::Round((Get-Item $dst).Length/1KB))
+    if ($backdrops -contains $_.Name) {
+      & $cwebp -quiet -q $backdropQuality -m 6 -mt $src -o $dst
+      $kind = "backdrop q$backdropQuality"
     } else {
-      # Sprites with alpha: lossless keeps edges clean and still beats PNG.
-      & $cwebp -quiet -lossless -z 9 -mt $src -o $dst
-      if ($LASTEXITCODE -ne 0) { throw "cwebp failed on $($_.Name)" }
-      Write-Output ("lossless   {0} -> {1}  {2}KB -> {3}KB" -f $_.Name, (Split-Path $dst -Leaf), [math]::Round($_.Length/1KB), [math]::Round((Get-Item $dst).Length/1KB))
+      & $cwebp -quiet -q $spriteQuality -alpha_q 100 -m 6 -sharp_yuv -mt $src -o $dst
+      $kind = "sprite   q$spriteQuality"
     }
+    if ($LASTEXITCODE -ne 0) { throw "cwebp failed on $($_.Name)" }
 
-    $totalAfter += (Get-Item $dst).Length
+    $after = (Get-Item $dst).Length
+    Write-Output ("{0}  {1} -> {2}  {3}KB -> {4}KB" -f $kind, $_.Name, (Split-Path $dst -Leaf), [math]::Round($_.Length/1KB), [math]::Round($after/1KB))
+
+    $totalAfter += $after
     Remove-Item $src -Force
   }
 }

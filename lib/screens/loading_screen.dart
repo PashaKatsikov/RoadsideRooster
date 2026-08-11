@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/app_assets.dart';
 import '../core/theme.dart';
-import '../main.dart';
 import 'home_screen.dart';
 
 class LoadingScreen extends StatefulWidget {
@@ -55,8 +54,6 @@ class _LoadingScreenState extends State<LoadingScreen>
     if (elapsed < 1600) {
       await Future.delayed(Duration(milliseconds: 1600 - elapsed));
     }
-    if (!mounted) return;
-    await lockLandscape();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const HomeScreen()),

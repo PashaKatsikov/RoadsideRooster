@@ -21,16 +21,43 @@ class ShopScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  Flexible(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon:
+                              const Icon(Icons.arrow_back, color: Colors.white),
+                        ),
+                        Flexible(
+                          child: Text('Shop',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.title(22)),
+                        ),
+                      ],
+                    ),
                   ),
-                  Text('Shop', style: AppTheme.title(22)),
-                  const Spacer(),
-                  CurrencyPill.coins(formatNumber(game.coins)),
-                  const SizedBox(width: 8),
-                  CurrencyPill.tokens(formatNumber(game.tokens)),
+                  // The balances matter more than the title, so they get the
+                  // larger share when the bar runs out of room.
+                  Flexible(
+                    flex: 2,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                            child:
+                                CurrencyPill.coins(formatNumber(game.coins))),
+                        const SizedBox(width: 8),
+                        Flexible(
+                            child:
+                                CurrencyPill.tokens(formatNumber(game.tokens))),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -39,8 +66,10 @@ class ShopScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                 children: [
                   _section('Rooster Skins'),
-                  GridView.count(
-                    crossAxisCount: 4,
+                  GridView.extent(
+                    // Fits four cards across a landscape phone and two or three
+                    // across a portrait one, instead of squeezing four either way.
+                    maxCrossAxisExtent: 170,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 12,

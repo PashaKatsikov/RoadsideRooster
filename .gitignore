@@ -51,3 +51,6 @@ app.*.map.json
 
 # Downloaded WebP tooling used by tool/convert_to_webp.ps1
 /tool/libwebp/
+
+# Raw generated artwork that tool/bake_images.dart turns into assets/
+/.artwork/

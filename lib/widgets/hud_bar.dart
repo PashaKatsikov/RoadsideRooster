@@ -31,18 +31,27 @@ class CurrencyPill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: AppColors.panel.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white12),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.white24),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             icon,
             const SizedBox(width: 6),
-            Text(value, style: AppTheme.title(15)),
+            // A seven-figure balance on a narrow portrait HUD has to give way
+            // rather than push the rest of the bar off screen.
+            Flexible(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.title(15),
+              ),
+            ),
             if (onTap != null) ...[
               const SizedBox(width: 4),
               const Icon(Icons.add_circle, color: AppColors.green, size: 18),
@@ -61,11 +70,11 @@ class LevelPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final game = context.watch<GameController>();
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: AppColors.panel.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white24),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
