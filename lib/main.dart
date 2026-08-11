@@ -44,8 +44,9 @@ Future<void> main() async {
     );
   } catch (_) {}
 
-  // The loading + gray flow support both orientations; the game path
-  // re-locks to landscape (see BootScreen._buildGameLanding).
+  // Every screen — loading, gray flow and game alike — lays itself out for
+  // both orientations, so the player keeps whichever way they are holding
+  // the phone.
   await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
     DeviceOrientation.portraitUp,
     DeviceOrientation.landscapeLeft,
@@ -164,12 +165,4 @@ class _RoadsideRoosterAppState extends State<RoadsideRoosterApp>
       ),
     );
   }
-}
-
-/// Locks orientation to landscape (used when entering the game flow).
-Future<void> lockLandscape() async {
-  await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
 }

@@ -5,6 +5,9 @@
 // the sprite to its content and re-lays it out on a canvas with a predictable
 // size and baseline, so the game can draw every pose in one fixed-size box.
 //
+// Everything lands as PNG; run tool/convert_to_webp.ps1 afterwards to produce
+// the WebP files that actually ship.
+//
 // Usage: dart run tool/bake_images.dart <raw-art-dir>
 
 import 'dart:io';
@@ -42,56 +45,57 @@ void main(List<String> args) {
   // All three poses share one 512x512 canvas so the game can swap between them
   // inside a single square box. `heightFactor` keeps the body sizes consistent
   // with each other and `baseline` puts the feet on the same ground line.
-  // The raw art faces left; the game crosses the road to the right, so every
-  // pose is mirrored.
-  _sprite(rawDir, 'rooster_idle_raw.png', '${images.path}/rooster_idle.webp',
-      canvas: 512, heightFactor: 0.95, baseline: 0.99, flipX: true);
-  _sprite(rawDir, 'rooster_jump_raw.png', '${images.path}/rooster_jump.webp',
-      canvas: 512, heightFactor: 0.95, baseline: 0.97, flipX: true);
-  _sprite(rawDir, 'rooster_dead_raw.png', '${images.path}/rooster_dead.webp',
-      canvas: 512, heightFactor: 0.58, baseline: 0.97, flipX: true);
+  // The raw art already faces right, the direction the rooster travels.
+  _sprite(rawDir, 'rooster_idle_raw.png', '${images.path}/rooster_idle.png',
+      canvas: 512, heightFactor: 0.95, baseline: 0.99);
+  _sprite(rawDir, 'rooster_jump_raw.png', '${images.path}/rooster_jump.png',
+      canvas: 512, heightFactor: 0.95, baseline: 0.97);
+  _sprite(rawDir, 'rooster_dead_raw.png', '${images.path}/rooster_dead.png',
+      canvas: 512, heightFactor: 0.58, baseline: 0.97);
 
   // Feather burst is a ring, so it keeps its own framing.
-  _sprite(rawDir, 'feathers_raw.png', '${images.path}/feathers.webp',
+  _sprite(rawDir, 'feathers_raw.png', '${images.path}/feathers.png',
       canvas: 512, heightFactor: 1.0, baseline: 1.0);
 
   // --- Vehicles ----------------------------------------------------------
   // The game draws cars in a box that is 1.6x taller than it is wide, so pad
   // each cropped car to exactly that aspect to avoid letterboxing.
   for (final name in ['taxi', 'police', 'fire', 'van']) {
-    _sprite(rawDir, 'car_${name}_raw.png', '${images.path}/car_$name.webp',
+    _sprite(rawDir, 'car_${name}_raw.png', '${images.path}/car_$name.png',
         width: 256, aspect: 1 / 1.6);
   }
 
   // --- Props -------------------------------------------------------------
-  // Barrier box is 0.52x as tall as it is wide.
-  _sprite(rawDir, 'barrier_raw.png', '${images.path}/barrier.webp',
-      width: 512, aspect: 1 / 0.52);
-  _sprite(rawDir, 'hatch_gray_raw.png', '${images.path}/hatch_gray.webp',
+  // Barrier box is 0.52x as tall as it is wide. The barrier is the only prop
+  // the game draws standing on the asphalt, so it carries a baked drop shadow.
+  _sprite(rawDir, 'barrier_raw.png', '${images.path}/barrier.png',
+      width: 512, aspect: 1 / 0.52, shadow: true);
+  _sprite(rawDir, 'hatch_gray_raw.png', '${images.path}/hatch_gray.png',
       width: 384, aspect: 1);
-  _sprite(rawDir, 'hatch_gold_raw.png', '${images.path}/hatch_gold.webp',
+  _sprite(rawDir, 'hatch_gold_raw.png', '${images.path}/hatch_gold.png',
       width: 384, aspect: 1);
-  // The HUD currency icon is the same rooster coin, just small.
-  _sprite(rawDir, 'hatch_gold_raw.png', '${images.path}/coin.webp',
+  // The HUD currency icon is the same gold coin, just small.
+  _sprite(rawDir, 'hatch_gold_raw.png', '${images.path}/coin.png',
       width: 128, aspect: 1);
   // Logo keeps its natural proportions.
-  _sprite(rawDir, 'game_name_raw.png', '${images.path}/game_name.webp',
+  _sprite(rawDir, 'game_name_raw.png', '${images.path}/game_name.png',
       width: 1024);
 
   // --- Opaque artwork (no keying needed) ---------------------------------
-  // Opaque backgrounds bake as PNG first; run tool/convert_to_webp.ps1
-  // afterwards for lossy WebP that ships in the app.
-  _opaque(rawDir, 'bg_start.png', '${images.path}/bg_start.webp', width: 512);
-  _opaque(rawDir, 'bg_end.png', '${images.path}/bg_end.webp', width: 512);
-  _opaque(rawDir, 'bg_full.png', '${images.path}/bg_full.webp', width: 1280);
-  // The landscape loading art is drawn with surplus sky above the rooster;
-  // trimming it to roughly a phone's landscape aspect means BoxFit.cover has
-  // almost nothing left to crop, so the comb never gets cut off.
+  _opaque(rawDir, 'bg_start.png', '${images.path}/bg_start.png',
+      width: 512, mirrorTileY: true);
+  _opaque(rawDir, 'bg_end.png', '${images.path}/bg_end.png',
+      width: 512, mirrorTileY: true);
+  _opaque(rawDir, 'bg_full.png', '${images.path}/bg_full.png', width: 1280);
+  // Trimming the landscape loading art to roughly a phone's landscape aspect
+  // means BoxFit.cover has almost nothing left to crop, so the comb never gets
+  // cut off. The rooster sits in the middle of the frame, so take the excess
+  // off both edges evenly.
   _opaque(rawDir, 'loading_horizontal.png',
-      '${loading.path}/loading_horizontal.webp',
-      width: 1280, aspect: 1280 / 590);
-  _opaque(rawDir, 'loading_vertical.png',
-      '${loading.path}/loading_vertical.webp',
+      '${loading.path}/loading_horizontal.png',
+      width: 1280, aspect: 1280 / 590, anchorY: 0.5);
+  _opaque(
+      rawDir, 'loading_vertical.png', '${loading.path}/loading_vertical.png',
       width: 828);
   // The launcher icon is composed separately, see tool/bake_icon.dart.
   _opaque(rawDir, 'icon_bg_raw.png', '${icon.path}/icon_bg_raw.png',
@@ -105,7 +109,8 @@ void main(List<String> args) {
 ///
 /// Pass [canvas] for a square result placed with [heightFactor] / [baseline],
 /// or [width] (+ optional [aspect] as width/height) for a tightly cropped
-/// result padded to that aspect ratio. Set [flipX] to mirror the source.
+/// result padded to that aspect ratio. Set [flipX] to mirror the source and
+/// [shadow] to bake a soft drop shadow underneath it.
 void _sprite(
   Directory rawDir,
   String source,
@@ -116,6 +121,7 @@ void _sprite(
   int? width,
   double? aspect,
   bool flipX = false,
+  bool shadow = false,
 }) {
   final src = _read(rawDir, source);
   if (src == null) return;
@@ -126,13 +132,14 @@ void _sprite(
     stderr.writeln('$source: nothing left after keying, skipped');
     return;
   }
-  final cropped = img.copyCrop(
+  var cropped = img.copyCrop(
     keyed,
     x: box.left,
     y: box.top,
     width: box.width,
     height: box.height,
   );
+  if (shadow) cropped = _withDropShadow(cropped);
 
   img.Image out;
   if (canvas != null) {
@@ -145,37 +152,53 @@ void _sprite(
         : img.copyResize(padded, width: w, interpolation: img.Interpolation.cubic);
   }
 
-  File(target).writeAsBytesSync(_encode(out, target));
+  File(target).writeAsBytesSync(img.encodePng(out, level: 9));
   stdout.writeln('$target  ${out.width}x${out.height}');
 }
 
 /// Resizes and re-encodes artwork that already has an opaque background.
 ///
-/// Pass [aspect] (width/height) to first crop the frame to that shape, taking
-/// the excess off the top.
+/// Pass [aspect] (width/height) to first crop the frame to that shape.
+/// [anchorY] picks where the surviving band sits: 0 keeps the top of the
+/// frame, 1 keeps the bottom, 0.5 takes the excess off both edges evenly.
 void _opaque(Directory rawDir, String source, String target,
-    {required int width, double? aspect}) {
+    {required int width,
+    double? aspect,
+    double anchorY = 1.0,
+    bool mirrorTileY = false}) {
   var src = _read(rawDir, source);
   if (src == null) return;
   if (aspect != null) {
     final h = (src.width / aspect).round();
     if (h < src.height) {
       src = img.copyCrop(src,
-          x: 0, y: src.height - h, width: src.width, height: h);
+          x: 0,
+          y: ((src.height - h) * anchorY).round(),
+          width: src.width,
+          height: h);
     }
   }
+  if (mirrorTileY) src = _mirrorTileY(src);
   final out = src.width == width
       ? src
       : img.copyResize(src, width: width, interpolation: img.Interpolation.cubic);
-  File(target).writeAsBytesSync(_encode(out, target));
+  File(target).writeAsBytesSync(img.encodePng(out, level: 9));
   stdout.writeln('$target  ${out.width}x${out.height}');
 }
 
-/// Lossless WebP for game assets; PNG only for the icon backdrop (launcher
-/// tooling still wants PNG).
-List<int> _encode(img.Image image, String target) {
-  if (target.endsWith('.webp')) return img.encodeWebP(image);
-  return img.encodePng(image, level: 9);
+/// Stacks [src] on top of a vertically flipped copy of itself.
+///
+/// The pavement strips are drawn with ImageRepeat.repeatY so the whole
+/// left-to-right composition — verge, slabs, kerb — survives however narrow the
+/// strip gets. Repeating raw art would show a hard seam where its bottom row
+/// meets its top row again; mirroring makes both joins continuous by
+/// construction, and a top-down pavement has no up or down to give the trick
+/// away.
+img.Image _mirrorTileY(img.Image src) {
+  final out = img.Image(width: src.width, height: src.height * 2, numChannels: 4);
+  img.compositeImage(out, src);
+  img.compositeImage(out, img.flipVertical(src), dstY: src.height);
+  return out;
 }
 
 img.Image? _read(Directory rawDir, String name) {
@@ -326,6 +349,26 @@ img.Image _layoutOnSquare(
   final dstY = (size * baseline).round() - targetH;
   img.compositeImage(out, scaled, dstX: dstX, dstY: math.max(0, dstY));
   return out;
+}
+
+/// Returns [content] sitting on a blurred, offset silhouette of itself, so the
+/// sprite reads as standing on the road instead of floating above it.
+img.Image _withDropShadow(img.Image content) {
+  final blur = math.max(2, (content.height * 0.05).round());
+  final drop = (content.height * 0.08).round();
+  final pad = blur * 2;
+  final w = content.width + pad * 2;
+  final h = content.height + pad * 2 + drop;
+
+  var shadow = img.Image(width: w, height: h, numChannels: 4);
+  img.compositeImage(shadow, content, dstX: pad, dstY: pad + drop);
+  for (final p in shadow) {
+    p.setRgba(0, 0, 0, (p.a * 0.42).round());
+  }
+  shadow = img.gaussianBlur(shadow, radius: blur);
+
+  img.compositeImage(shadow, content, dstX: pad, dstY: pad);
+  return shadow;
 }
 
 /// Pads [content] with transparency until it matches [aspect] (width/height).

@@ -61,6 +61,8 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     final game = context.watch<GameController>();
     final skin = Skins.byId(game.activeSkin);
+    final portrait =
+        MediaQuery.orientationOf(context) == Orientation.portrait;
 
     return Scaffold(
       body: Stack(
@@ -95,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen>
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 radius: 1.1,
-                colors: [Color(0x33000000), Color(0xCC120E0B)],
+                colors: [Color(0x33000000), Color(0xCC141414)],
               ),
             ),
           ),
@@ -109,13 +111,23 @@ class _HomeScreenState extends State<HomeScreen>
                   beginOffset: const Offset(0, -24),
                   child: _topBar(context, game),
                 ),
+                // Landscape puts the hero and the menu side by side; portrait
+                // stacks them, hero on top.
                 Expanded(
-                  child: Row(
-                    children: [
-                      Expanded(flex: 5, child: _hero(skin)),
-                      Expanded(flex: 4, child: _menu(context, game)),
-                    ],
-                  ),
+                  child: portrait
+                      ? Column(
+                          children: [
+                            Expanded(flex: 5, child: _hero(skin, true)),
+                            Expanded(flex: 4, child: _menu(context, game, true)),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(flex: 5, child: _hero(skin, false)),
+                            Expanded(
+                                flex: 4, child: _menu(context, game, false)),
+                          ],
+                        ),
                 ),
               ],
             ),
@@ -129,27 +141,45 @@ class _HomeScreenState extends State<HomeScreen>
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const LevelPill(),
-          const Spacer(),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined, color: Colors.white),
-            tooltip: 'Settings',
-            onPressed: () {
-              HapticsService.instance.selection();
-              showSettingsDialog(context);
-            },
+          // The balances are the numbers players actually read, so they get
+          // their natural width first and the level pill — whose progress bar
+          // loses nothing by being shorter — takes whatever is left.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: const LevelPill(),
+            ),
           ),
-          const SizedBox(width: 4),
-          CurrencyPill.coins(formatNumber(game.coins)),
-          const SizedBox(width: 10),
-          CurrencyPill.tokens(formatNumber(game.tokens)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.settings_outlined, color: Colors.white),
+                tooltip: 'Settings',
+                onPressed: () {
+                  HapticsService.instance.selection();
+                  showSettingsDialog(context);
+                },
+              ),
+              const SizedBox(width: 4),
+              CurrencyPill.coins(formatNumber(game.coins)),
+              const SizedBox(width: 10),
+              CurrencyPill.tokens(formatNumber(game.tokens)),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _hero(Skin skin) {
+  Widget _hero(Skin skin, bool portrait) {
+    // Stacked over the menu the hero gets the full width, so it can afford to
+    // be bigger than when it shares the row with it.
+    final logoHeight = portrait ? 108.0 : 84.0;
+    final roosterSize = portrait ? 200.0 : 150.0;
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
         child: ConstrainedBox(
@@ -171,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen>
                       return Transform.scale(scale: s, child: child);
                     },
                     child: SizedBox(
-                      height: 84,
+                      height: logoHeight,
                       child:
                           Image.asset(AppAssets.gameName, fit: BoxFit.contain),
                     ),
@@ -197,8 +227,8 @@ class _HomeScreenState extends State<HomeScreen>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         SizedBox(
-                          width: 150,
-                          height: 150,
+                          width: roosterSize,
+                          height: roosterSize,
                           child: RoosterActor(
                               mode: RoosterMode.idle, skin: skin),
                         ),
@@ -207,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen>
                           animation: _loop,
                           builder: (context, _) {
                             final t = _loop.value * 2 * math.pi;
-                            final w = 90 + 10 * math.sin(t);
+                            final w = roosterSize * (0.6 + 0.07 * math.sin(t));
                             return Container(
                               width: w,
                               height: 14,
@@ -235,13 +265,18 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _menu(BuildContext context, GameController game) {
+  Widget _menu(BuildContext context, GameController game, bool portrait) {
+    // The tiles slide in from the side they sit on: from the right in landscape,
+    // from below when stacked under the hero.
+    final slideFrom = portrait ? const Offset(0, 40) : const Offset(40, 0);
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: c.maxHeight),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 24, 16),
+            padding: portrait
+                ? const EdgeInsets.fromLTRB(24, 0, 24, 16)
+                : const EdgeInsets.fromLTRB(8, 8, 24, 16),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,7 +285,7 @@ class _HomeScreenState extends State<HomeScreen>
                   animation: _entrance,
                   start: 0.25,
                   end: 0.7,
-                  beginOffset: const Offset(40, 0),
+                  beginOffset: slideFrom,
                   child: _PlayButton(
                     pulse: _loop,
                     onTap: () {
@@ -264,7 +299,7 @@ class _HomeScreenState extends State<HomeScreen>
                   animation: _entrance,
                   start: 0.35,
                   end: 0.8,
-                  beginOffset: const Offset(40, 0),
+                  beginOffset: slideFrom,
                   child: Row(
                     children: [
                       Expanded(
@@ -293,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen>
                   animation: _entrance,
                   start: 0.45,
                   end: 0.9,
-                  beginOffset: const Offset(40, 0),
+                  beginOffset: slideFrom,
                   child: Row(
                     children: [
                       Expanded(
@@ -414,13 +449,13 @@ class _GlowPainter extends CustomPainter {
       Offset(size.width * (0.25 + 0.04 * math.sin(a)),
           size.height * (0.35 + 0.05 * math.cos(a))),
       size.shortestSide * 0.5,
-      const Color(0x333FBF63),
+      const Color(0x334CAF50),
     );
     blob(
       Offset(size.width * (0.8 + 0.05 * math.cos(a * 0.8)),
           size.height * (0.6 + 0.05 * math.sin(a * 1.2))),
       size.shortestSide * 0.55,
-      const Color(0x33F2A81C),
+      const Color(0x2AFFFFFF),
     );
   }
 

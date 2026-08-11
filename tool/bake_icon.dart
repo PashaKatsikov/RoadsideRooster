@@ -17,21 +17,21 @@ const int _size = 1024;
 
 /// Box the rooster is fitted into, as a fraction of the canvas.
 ///
-/// An adaptive layer is 108dp wide and only its central 72dp survives the mask,
-/// but flutter_launcher_icons also draws the foreground inset by 16% on each
-/// side. Those two factors very nearly cancel out, so a rooster filling this
-/// fraction of the foreground ends up filling roughly the same fraction of the
-/// circle the launcher actually shows. The flat square icon needs its own,
+/// An adaptive layer is 108dp wide and only its central 72dp (67%) is guaranteed
+/// to survive the launcher's mask. pubspec pins `adaptive_icon_foreground_inset`
+/// to 0 so this file is the only thing deciding the size: the rooster's box is
+/// kept well inside that 67% and, because the silhouette leaves its corners
+/// empty, it clears even a circular mask. The flat square icon needs its own,
 /// smaller box: it is never masked, so the artwork has to look framed.
-const double _foregroundBox = 0.78;
-const double _flatBoxWidth = 0.66;
-const double _flatBoxHeight = 0.60;
+const double _foregroundBox = 0.54;
+const double _flatBoxWidth = 0.80;
+const double _flatBoxHeight = 0.72;
 
 /// Where the rooster's body sits vertically, as a fraction of the canvas. The
-/// foreground is centred (the mask is), the flat icon sits a little low so the
-/// feet meet the road in the artwork.
+/// foreground is centred (the mask is), the flat icon sits a little high so the
+/// road painted along the bottom of the artwork stays visible under the feet.
 const double _foregroundCenterY = 0.50;
-const double _flatCenterY = 0.52;
+const double _flatCenterY = 0.46;
 
 void main() {
   final bgFile = File('assets/icon/icon_bg_raw.png');

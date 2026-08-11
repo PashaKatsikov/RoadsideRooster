@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../core/app_assets.dart';
 import '../core/audio_service.dart';
 import '../core/theme.dart';
-import '../main.dart' show lockLandscape;
 import '../relay/core/landing.dart';
 import '../relay/relay_coordinator.dart';
 import '../relay/stage/offline_stage.dart';
@@ -82,9 +81,9 @@ class _BootScreenState extends State<BootScreen>
   }
 
   Future<Widget> _buildGameLanding() async {
-    // The white game runs in landscape. Audio boots here (and nowhere
-    // else) so the gray branch never opens an audio device or plays music.
-    await lockLandscape();
+    // The game handles both orientations itself, so nothing is locked here.
+    // Audio boots on this branch and nowhere else, so the gray flow never
+    // opens an audio device or plays music.
     await AudioService.instance.init();
     await _warmGameArt();
     return const HomeScreen();
