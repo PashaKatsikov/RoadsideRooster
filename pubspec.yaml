@@ -51,11 +51,10 @@ flutter_launcher_icons:
   # Android 8+ masks launcher icons. Without adaptive layers the launcher
   # letterboxes the flat icon onto a white circle, so supply the layers baked by
   # tool/bake_icon.dart and let the system mask them full-bleed instead.
-  adaptive_icon_background: "assets/icon/app_icon_background.png"
+  # Dark night-sky colour matching the icon's background corners so the
+  # adaptive mask blends seamlessly on any launcher shape.
+  adaptive_icon_background: "#0e0828"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
-  # The tool insets the foreground by 16% by default, which would shrink the
-  # rooster twice over — tool/bake_icon.dart already sizes it for the mask's
-  # safe zone, so hand the layer over untouched.
   adaptive_icon_foreground_inset: 0
   min_sdk_android: 21
   remove_alpha_ios: true
