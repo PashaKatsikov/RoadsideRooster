@@ -43,6 +43,14 @@ class _BootScreenState extends State<BootScreen>
     with SingleTickerProviderStateMixin {
   static const Duration _dotsPeriod = Duration(milliseconds: 1200);
 
+  // The bar is split so it never reads 100% while the player is still
+  // waiting. The coordinator only resolves the route; the chosen landing
+  // then has to warm up (audio engine, sprite cache), and that work owns
+  // the tail of the bar. The last percent is spent at the hand-off.
+  static const double _decideShare = 0.8;
+  static const double _audioShare = 0.83;
+  static const double _readyShare = 0.98;
+
   double _progress = 0.04;
   bool _landed = false;
   late final AnimationController _dots;
@@ -61,18 +69,23 @@ class _BootScreenState extends State<BootScreen>
   }
 
   Future<void> _drive() async {
-    final Landing outcome =
-        await widget.coordinator.decide(onProgress: _liftProgress);
+    final Landing outcome = await widget.coordinator
+        .decide(onProgress: (double v) => _setProgress(v * _decideShare));
     if (!mounted || _landed) return;
     _landed = true;
-    await _settle();
-    if (!mounted) return;
 
     final Widget next = switch (outcome) {
       GameLanding() => await _buildGameLanding(),
       PortalLanding(url: final String url) => _buildPortalLanding(url: url),
       OfflineLanding() => _buildOfflineLanding(),
     };
+    if (!mounted) return;
+
+    // Everything the player waits for is ready, so the bar may finally
+    // read 100% — it holds there just long enough to be seen before the
+    // route swaps.
+    _setProgress(1);
+    await _settle();
     if (!mounted) return;
 
     Navigator.of(context).pushReplacement(
@@ -85,6 +98,7 @@ class _BootScreenState extends State<BootScreen>
     // Audio boots on this branch and nowhere else, so the gray flow never
     // opens an audio device or plays music.
     await AudioService.instance.init();
+    _setProgress(_audioShare);
     await _warmGameArt();
     return const HomeScreen();
   }
@@ -115,16 +129,22 @@ class _BootScreenState extends State<BootScreen>
   }
 
   Future<void> _warmGameArt() async {
-    for (final String path in AppAssets.preload) {
+    final List<String> art = AppAssets.preload;
+    for (int i = 0; i < art.length; i++) {
       if (!mounted) return;
       try {
-        await precacheImage(AssetImage(path), context);
+        await precacheImage(AssetImage(art[i]), context);
       } catch (_) {}
+      _setProgress(
+        _audioShare + (_readyShare - _audioShare) * ((i + 1) / art.length),
+      );
     }
   }
 
-  void _liftProgress(double value) {
-    if (mounted) setState(() => _progress = value);
+  void _setProgress(double value) {
+    final double next = value.clamp(0.0, 1.0);
+    if (!mounted || (next - _progress).abs() < 0.001) return;
+    setState(() => _progress = next);
   }
 
   Future<void> _settle() =>

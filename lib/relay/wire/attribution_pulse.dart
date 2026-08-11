@@ -17,13 +17,14 @@ import 'relay_agent.dart';
 //   2. onDeepLinking            — UDL / OneLink deep-link click
 //   3. onAppOpenAttribution     — returning-user attribution
 //
-// [ORGANIC RESCUE]  AppsFlyer occasionally reports
+// [ORGANIC RESCUE]  AppsFlyer regularly reports
 // `af_status: "Organic"` on the FIRST callback for genuinely paid
-// installs (SDK timing bug). When that happens we wait
-// `organicRescueDelay` seconds and re-query the GCD endpoint to
-// pull the real attribution. GCD-rescue result overrides the
-// initial Organic payload; if GCD fails, we keep the original
-// (Organic → user lands in the game — that's the safe branch).
+// installs — the attribution record is still settling server-side
+// when the SDK answers. One re-query is not enough, so the GCD
+// endpoint is polled up to `organicRescueAttempts` times, spaced by
+// `organicRescueDelay` seconds, until an answer comes back
+// non-organic. Whatever arrived last is what ships; if every look
+// says Organic, the user lands in the game — that's the safe branch.
 //
 // [SHORT-CIRCUIT]  When no dev key is packed yet (fresh template),
 // the SDK never boots and the futures complete immediately with an
@@ -45,11 +46,15 @@ class AttributionPulse {
   final Completer<void> _deepLinkReady = Completer<void>();
 
   bool _started = false;
+  final Stopwatch _clock = Stopwatch();
+
+  Duration get _sinceStart => _clock.elapsed;
 
   /// Boot the SDK and wire the three callbacks. Idempotent.
   Future<void> start() async {
     if (_started) return;
     _started = true;
+    _clock.start();
 
     final String devKey = RelayConfig.attributionKey;
     if (devKey.isEmpty) {
@@ -69,17 +74,11 @@ class AttributionPulse {
     _sdk = sdk;
 
     sdk.onInstallConversionData((dynamic raw) async {
-      final Map<String, dynamic> payload = _unpackMap(raw);
-      final String? status = payload['af_status']?.toString();
-      if (status == 'Organic') {
-        await Future<void>.delayed(
-          Duration(seconds: RelayConfig.organicRescueDelay),
-        );
-        final Map<String, dynamic>? rescued = await _gcdRescue();
-        _installPayload = rescued ?? payload;
-      } else {
-        _installPayload = payload;
-      }
+      // Publish what arrived straight away: even an Organic payload is
+      // worth more than nothing if the rescue below runs long and the
+      // boot pipeline stops waiting.
+      _installPayload = _unpackMap(raw);
+      if (_isOrganic(_installPayload!)) await _rescueOrganic();
       _resolveInstall(_installPayload ?? <String, dynamic>{});
     });
 
@@ -148,10 +147,8 @@ class AttributionPulse {
     final Map<String, dynamic> body = <String, dynamic>{};
 
     if (_installPayload != null) body.addAll(_installPayload!);
-    _deepLinkPayload?.forEach((String k, dynamic v) =>
-        body.putIfAbsent(k, () => v));
-    _appOpenPayload?.forEach((String k, dynamic v) =>
-        body.putIfAbsent(k, () => v));
+    _foldTouch(body, _deepLinkPayload);
+    _foldTouch(body, _appOpenPayload);
 
     body['af_id'] = await deviceId() ?? '';
     body['bundle_id'] = RelayConfig.applicationId;
@@ -173,6 +170,114 @@ class AttributionPulse {
       return true;
     }());
     return body;
+  }
+
+  /// Re-query GCD while the install still reads as Organic.
+  ///
+  /// A single look is not enough: the attribution record is often still
+  /// settling server-side when the SDK fires its first callback, so a
+  /// genuinely non-organic install can answer "Organic" for the first
+  /// few seconds. Each answer that carries real data replaces what we
+  /// hold, and the loop stops as soon as one of them is non-organic.
+  ///
+  /// The loop also stops once the boot pipeline's own await window is
+  /// nearly spent — past that point nobody is listening any more, and
+  /// the payload already published above is what ships.
+  Future<void> _rescueOrganic() async {
+    final int budget = RelayConfig.firstInstallAwaitSeconds - 3;
+    for (int attempt = 0;
+        attempt < RelayConfig.organicRescueAttempts;
+        attempt++) {
+      await Future<void>.delayed(
+        Duration(seconds: RelayConfig.organicRescueDelay),
+      );
+      if (_sinceStart.inSeconds >= budget) return;
+
+      final Map<String, dynamic>? rescued = await _gcdRescue();
+      if (rescued == null || rescued.isEmpty) continue;
+      _installPayload = rescued;
+      assert(() {
+        // ignore: avoid_print
+        print('[RELAY.PULSE] organic rescue #${attempt + 1} '
+            'af_status=${rescued['af_status']} '
+            'media_source=${rescued['media_source']}');
+        return true;
+      }());
+      if (!_isOrganic(rescued)) return;
+    }
+  }
+
+  static bool _isOrganic(Map<String, dynamic> payload) =>
+      payload['af_status']?.toString() == 'Organic';
+
+  /// A click carries the raw link parameters; the conversion payload
+  /// spells the same facts differently. Translate before merging so the
+  /// backend always reads one vocabulary.
+  static const Map<String, String> _clickAliases = <String, String>{
+    'pid': 'media_source',
+    'c': 'campaign',
+    'af_c_id': 'campaign_id',
+  };
+
+  /// Fields that describe WHICH touch brought the user in. Device and
+  /// install metadata is never taken from a click.
+  static const Set<String> _touchKeys = <String>{
+    'af_status',
+    'media_source',
+    'campaign',
+    'campaign_id',
+    'af_channel',
+    'af_siteid',
+    'af_ad',
+    'af_adset',
+    'af_ad_id',
+    'af_adset_id',
+    'af_prt',
+    'agency',
+    'is_retargeting',
+    'af_sub1',
+    'af_sub2',
+    'af_sub3',
+    'af_sub4',
+    'af_sub5',
+  };
+
+  /// Fold a deep-link / app-open payload into the verdict body.
+  ///
+  /// Blank fields are always filled in. Beyond that, a touch that names
+  /// a media source OVERRIDES an organic conversion payload. This
+  /// matters on every launch that is not a fresh install: the SDK
+  /// replays the CACHED install data, which keeps saying Organic long
+  /// after a retargeting click re-attributed the device, while the real
+  /// touch arrives through the deep-link and app-open callbacks. Merging
+  /// the stale value first and refusing to overwrite it — the previous
+  /// behaviour — threw the only truthful attribution away and the
+  /// backend rejected the launch.
+  static void _foldTouch(
+    Map<String, dynamic> body,
+    Map<String, dynamic>? raw,
+  ) {
+    if (raw == null || raw.isEmpty) return;
+
+    final Map<String, dynamic> touch = <String, dynamic>{};
+    raw.forEach((String k, dynamic v) => touch[_clickAliases[k] ?? k] = v);
+
+    final String source = touch['media_source']?.toString() ?? '';
+    final bool touchAttributed =
+        source.isNotEmpty && source.toLowerCase() != 'organic';
+    final bool bodyOrganic = _isOrganic(body) ||
+        (body['media_source']?.toString() ?? '').isEmpty;
+
+    touch.forEach((String k, dynamic v) {
+      final Object? held = body[k];
+      if (held == null || held.toString().isEmpty) {
+        body[k] = v;
+      } else if (touchAttributed && bodyOrganic && _touchKeys.contains(k)) {
+        body[k] = v;
+      }
+    });
+
+    if (touchAttributed && bodyOrganic) body['af_status'] = 'Non-organic';
   }
 
   Future<Map<String, dynamic>?> _gcdRescue() async {

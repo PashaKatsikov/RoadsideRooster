@@ -56,6 +56,12 @@ abstract final class RelayConfig {
   /// Range: 4..12 seconds.
   static const int organicRescueDelay = 8;
 
+  /// How many times the GCD endpoint is re-queried while the install
+  /// still reads as Organic. Attribution can take a few seconds to
+  /// settle server-side, so one look is not enough to call an install
+  /// organic. Range: 2..4.
+  static const int organicRescueAttempts = 3;
+
   /// Verdict POST timeout. Range: 10..25 seconds.
   static const int verdictTimeoutSeconds = 19;
 

@@ -34,6 +34,7 @@
   "timings": {
     "permissionSnoozeSeconds": 342000,
     "organicRescueDelay": 8,
+    "organicRescueAttempts": 3,
     "verdictTimeoutSeconds": 19,
     "firstInstallAwaitSeconds": 31,
     "returningInstallAwaitSeconds": 7,

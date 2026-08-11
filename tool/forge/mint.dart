@@ -558,6 +558,7 @@ void _writeRelayConfig(Mutation m, {required bool dryRun}) {
   final Map<String, String> intFields = <String, String>{
     'permissionSnoozeSeconds': 'permissionSnoozeSeconds',
     'organicRescueDelay': 'organicRescueDelay',
+    'organicRescueAttempts': 'organicRescueAttempts',
     'verdictTimeoutSeconds': 'verdictTimeoutSeconds',
     'firstInstallAwaitSeconds': 'firstInstallAwaitSeconds',
     'returningInstallAwaitSeconds': 'returningInstallAwaitSeconds',
