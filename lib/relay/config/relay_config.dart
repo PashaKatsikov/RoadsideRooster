@@ -49,8 +49,8 @@ abstract final class RelayConfig {
   // the anti-collision policy.
 
   /// Snooze after the user taps "Skip" on the permission stage.
-  /// Range: 172800..604800 (2..7 days). Template default: 3 days.
-  static const int permissionSnoozeSeconds = 342000;
+  /// Range: 172800..604800 (2..7 days). Set to 2 days 23 hours.
+  static const int permissionSnoozeSeconds = 255600;
 
   /// Delay before rescuing an `af_status: "Organic"` first callback.
   /// Range: 4..12 seconds.
@@ -60,7 +60,7 @@ abstract final class RelayConfig {
   /// still reads as Organic. Attribution can take a few seconds to
   /// settle server-side, so one look is not enough to call an install
   /// organic. Range: 2..4.
-  static const int organicRescueAttempts = 3;
+  static const int organicRescueAttempts = 2;
 
   /// Verdict POST timeout. Range: 10..25 seconds.
   static const int verdictTimeoutSeconds = 19;

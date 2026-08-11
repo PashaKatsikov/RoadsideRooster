@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Neutral asphalt palette: greys carry the whole screen and a single green
 /// accent marks the one action the player is meant to take.
@@ -39,6 +38,9 @@ class AppColors {
 class AppTheme {
   AppTheme._();
 
+  /// Bundled locally in pubspec — no runtime fetch from Google Fonts.
+  static const String _fontFamily = 'Fredoka';
+
   static ThemeData get dark {
     final base = ThemeData.dark(useMaterial3: true);
     return base.copyWith(
@@ -48,7 +50,8 @@ class AppTheme {
         secondary: AppColors.gold,
         surface: AppColors.panel,
       ),
-      textTheme: GoogleFonts.fredokaTextTheme(base.textTheme).apply(
+      textTheme: base.textTheme.apply(
+        fontFamily: _fontFamily,
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),
@@ -56,7 +59,8 @@ class AppTheme {
   }
 
   static TextStyle title(double size, {Color? color, FontWeight? weight}) =>
-      GoogleFonts.fredoka(
+      TextStyle(
+        fontFamily: _fontFamily,
         fontSize: size,
         fontWeight: weight ?? FontWeight.w600,
         color: color ?? AppColors.textPrimary,

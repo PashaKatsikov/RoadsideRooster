@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
@@ -62,7 +61,6 @@ class _PortalStageState extends State<PortalStage>
   int _retryCounter = 0;
   Timer? _dropDebounce;
   StreamSubscription<List<ConnectivityResult>>? _connSub;
-  double _keyboardInset = -1;
 
   // [FORGE] Rotate the MethodChannel name per project. Keep in
   // sync with MainActivity.kt → `channelName`.
@@ -104,9 +102,15 @@ class _PortalStageState extends State<PortalStage>
   }
 
   void _enterImmersive() {
+    // Hide BOTH the status bar and the navigation panel. `manual` with
+    // no overlays is non-sticky, so — unlike `immersiveSticky` — the
+    // system does NOT pull the nav bar back when the IME opens. That
+    // keeps `viewPadding` constant (bottom stays 0), so the WebView box
+    // never changes size on keyboard toggle and the page does not jerk.
+    // The focused field is lifted by the injected JS, not by a resize.
     SystemChrome.setEnabledSystemUIMode(
       SystemUiMode.manual,
-      overlays: const <SystemUiOverlay>[SystemUiOverlay.bottom],
+      overlays: const <SystemUiOverlay>[],
     );
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -137,12 +141,7 @@ class _PortalStageState extends State<PortalStage>
           if (mounted) setState(() => _spinner = false);
           _retryCounter = 0;
           await WebScripts.installAll(_web);
-          // A fresh document starts with the enhancer's inset at zero,
-          // so re-publish it in case the keyboard is already up (form
-          // submit that navigates without dismissing the IME).
-          if (_keyboardInset > 0) {
-            await WebScripts.reportKeyboardInset(_web, _keyboardInset);
-          }
+          await _liftFocusedField();
         },
         onWebResourceError: _onError,
         onNavigationRequest: _onNavigate,
@@ -292,28 +291,22 @@ class _PortalStageState extends State<PortalStage>
     super.dispose();
   }
 
-  /// Forward the IME height to the page whenever it changes. The
-  /// WebView box itself never moves (see `resizeToAvoidBottomInset`
-  /// below), so only the enhancer inside the document can react.
-  void _publishKeyboardInset(double inset) {
-    if ((inset - _keyboardInset).abs() < 1) return;
-    _keyboardInset = inset;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      WebScripts.reportKeyboardInset(_web, _keyboardInset);
-    });
+  /// Keep the focused field above the keyboard WITHOUT resizing the
+  /// WebView (a resize reflows the page every animation frame and reads
+  /// as jank). The page box stays fixed; this script listens to the
+  /// visual viewport shrinking and nudges the active field into view.
+  Future<void> _liftFocusedField() async {
+    try {
+      await _web.runJavaScript(_kbLiftScript);
+    } catch (_) {
+      // Page may be mid-navigation; the next onPageFinished re-injects.
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final MediaQueryData media = MediaQuery.of(context);
     final bool landscape = media.orientation == Orientation.landscape;
-
-    // The WebView is inset by viewPadding, so only the slice of the
-    // keyboard that actually overlaps its box counts.
-    _publishKeyboardInset(
-      math.max(0, media.viewInsets.bottom - media.viewPadding.bottom),
-    );
 
     return PopScope(
       canPop: false,
@@ -322,6 +315,10 @@ class _PortalStageState extends State<PortalStage>
       },
       child: Scaffold(
         backgroundColor: Colors.black,
+        // Never resize on IME toggle — the WebView box must stay a
+        // constant size so the page does not reflow/jerk. `viewPadding`
+        // reserves only the system-bar / cutout insets, which are stable
+        // because the nav bar is kept drawn (see `_enterImmersive`).
         resizeToAvoidBottomInset: false,
         body: Stack(
           fit: StackFit.expand,
@@ -346,3 +343,53 @@ class _PortalStageState extends State<PortalStage>
     );
   }
 }
+
+// Injected on every page load. Idempotent via its own window sentinel.
+// Watches the visual viewport; when it shrinks (keyboard in) it lifts the
+// active field into the visible band. Nothing here resizes the WebView, so
+// the layout never reflows on IME toggle.
+const String _kbLiftScript = r'''
+(function(){
+  var MARK = '__rrFieldLift';
+  if (window[MARK]) { return; }
+  window[MARK] = 1;
+
+  function editable(node){
+    if (!node) { return false; }
+    var tag = node.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || node.isContentEditable === true;
+  }
+
+  function nudge(){
+    var node = document.activeElement;
+    if (!editable(node)) { return; }
+    var view = window.visualViewport;
+    if (!view){
+      node.scrollIntoView({ block: 'center', inline: 'nearest' });
+      return;
+    }
+    var box = node.getBoundingClientRect();
+    var floor = view.offsetTop + view.height;
+    var hidden = box.bottom > (floor - 24) || box.top < (view.offsetTop + 4);
+    if (hidden){
+      node.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  }
+
+  function after(ms){ window.setTimeout(nudge, ms); }
+
+  document.addEventListener('focusin', function(ev){
+    if (editable(ev.target)) { after(300); }
+  }, true);
+
+  var view = window.visualViewport;
+  if (view){
+    var mark = view.height;
+    view.addEventListener('resize', function(){
+      var now = view.height;
+      if (now < mark - 1) { after(90); }
+      mark = now;
+    });
+  }
+})();
+''';

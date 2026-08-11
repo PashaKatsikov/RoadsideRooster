@@ -134,6 +134,8 @@ class _PermissionStageState extends State<PermissionStage> {
           ),
         ),
         child: SafeArea(
+          left: !landscape,
+          right: !landscape,
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: landscape ? size.width * 0.12 : 28,

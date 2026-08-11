@@ -2,7 +2,7 @@ name: roadside_rooster
 description: "Roadside Rooster is a fast-paced arcade road-crossing dash: hop a plucky rooster across busy lanes, dodge traffic, grab coins and chase a new high score."
 publish_to: 'none'
 
-version: 1.0.0+2
+version: 1.0.2+4
 
 environment:
   sdk: ^3.11.4
@@ -14,7 +14,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
   shared_preferences: ^2.5.5
-  google_fonts: ^6.2.1
   crypto: ^3.0.6
   # SoLoud mixes music and effects in its own software mixer, so effects never
   # steal audio focus from the music track.
@@ -69,3 +68,12 @@ flutter:
     - assets/images/
     - assets/loading/
     - assets/sounds/
+
+  # Fredoka is bundled locally (variable font — Flutter maps fontWeight to
+  # the wght axis) so the app never fetches it from fonts.gstatic.com at
+  # runtime. That network fetch failed on an offline launch and also caused
+  # main-thread jank while it blocked.
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka-VariableFont_wght.ttf

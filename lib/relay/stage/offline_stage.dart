@@ -96,21 +96,39 @@ class _OfflineStageState extends State<OfflineStage> {
           ),
         ),
         child: SafeArea(
+          left: !landscape,
+          right: !landscape,
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: landscape ? size.width * 0.14 : 28,
               vertical: 24,
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                art,
-                SizedBox(height: landscape ? 20 : 32),
-                copy,
-                SizedBox(height: landscape ? 24 : 40),
-                action,
-              ],
-            ),
+            child: landscape
+                ? Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: <Widget>[
+                          art,
+                          const SizedBox(height: 20),
+                          copy,
+                          const SizedBox(height: 24),
+                          action,
+                        ],
+                      ),
+                    ),
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      art,
+                      const SizedBox(height: 32),
+                      copy,
+                      const SizedBox(height: 40),
+                      action,
+                    ],
+                  ),
           ),
         ),
       ),

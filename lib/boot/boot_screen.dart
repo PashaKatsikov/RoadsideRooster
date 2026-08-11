@@ -81,12 +81,15 @@ class _BootScreenState extends State<BootScreen>
     };
     if (!mounted) return;
 
-    // Everything the player waits for is ready, so the bar may finally
-    // read 100% — it holds there just long enough to be seen before the
-    // route swaps.
-    _setProgress(1);
-    await _settle();
-    if (!mounted) return;
+    // A no-connection boot never "finished" — jump straight to the
+    // no-wifi screen and leave the bar wherever the pipeline stopped it
+    // (well under 100%). Only a real landing (game / portal) fills the
+    // bar to 100% and holds it briefly so the completion is seen.
+    if (outcome is! OfflineLanding) {
+      _setProgress(1);
+      await _settle();
+      if (!mounted) return;
+    }
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => next),

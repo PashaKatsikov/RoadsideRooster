@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -37,12 +39,15 @@ Future<void> main() async {
 
   try {
     await Firebase.initializeApp();
-    await FirebaseAppCheck.instance.activate(
-      providerAndroid: kDebugMode
-          ? const AndroidDebugProvider()
-          : const AndroidPlayIntegrityProvider(),
-    );
   } catch (_) {}
+  // App Check activation must NEVER block the first frame. On a debug
+  // build the AndroidDebugProvider performs a network handshake to
+  // register the debug token; with no connection that call hangs
+  // indefinitely, so awaiting it here would stop `runApp` from ever
+  // running and the loading screen would never appear. Fire it in the
+  // background — the App Check token is fetched lazily on first use,
+  // long after boot.
+  unawaited(_activateAppCheck());
 
   // Every screen — loading, gray flow and game alike — lays itself out for
   // both orientations, so the player keeps whichever way they are holding
@@ -87,6 +92,16 @@ Future<void> main() async {
     keystore: keystore,
     alerts: alerts,
   ));
+}
+
+Future<void> _activateAppCheck() async {
+  try {
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: kDebugMode
+          ? const AndroidDebugProvider()
+          : const AndroidPlayIntegrityProvider(),
+    );
+  } catch (_) {}
 }
 
 class RoadsideRoosterApp extends StatefulWidget {
