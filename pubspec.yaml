@@ -2,7 +2,7 @@ name: roadside_rooster
 description: "Roadside Rooster is a fast-paced arcade road-crossing dash: hop a plucky rooster across busy lanes, dodge traffic, grab coins and chase a new high score."
 publish_to: 'none'
 
-version: 1.0.2+4
+version: 1.0.4+11
 
 environment:
   sdk: ^3.11.4
