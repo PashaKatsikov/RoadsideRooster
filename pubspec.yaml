@@ -2,7 +2,7 @@ name: roadside_rooster
 description: "Roadside Rooster - social casino style crash game."
 publish_to: 'none'
 
-version: 1.0.2+4
+version: 1.0.3+10
 
 environment:
   sdk: ^3.11.4
